@@ -315,6 +315,17 @@ test("Donate is one click to the Zeffy donation form, from Home and Support", as
   }
 });
 
+// GivingTuesday 2026 banner: remove this test with the banner (after EOD 2026-12-02).
+test("Home's GivingTuesday banner links to the general Zeffy donation form, on screen at load", async ({ page }) => {
+  await page.goto("./");
+  const give = page.locator('.campaign-banner a[data-zeffy-form="giving-tuesday"]');
+  await expect(give).toHaveCount(1);
+  await expect(give).toHaveText("I want to give!");
+  await expect(give).toHaveAttribute("href", "https://www.zeffy.com/en-US/donation-form/kp-pto-202020-campaign");
+  await expect(give).toBeInViewport();
+  await expect(page.locator(".campaign-banner blockquote")).toContainText("Radical Generosity");
+});
+
 test("Home shows the PTO logo", async ({ page }) => {
   await page.goto("./");
   const logo = page.locator(".hero-logo img");
