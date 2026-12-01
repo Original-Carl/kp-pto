@@ -9,7 +9,7 @@ keep the site and the `@kp-pto.org` email working.
    `test`, `inherit`, `verify`, `secrets`, and `sast` before the PR can merge.
 2. Merging (squash) pushes to `main`, and CI runs again on that commit.
 3. When that CI run succeeds, `.github/workflows/deploy.yml` starts (a `workflow_run`
-   trigger). Its `deploy` job runs only if all of these hold:
+   trigger). Its `build` and `deploy` jobs run only if all of these hold:
    - CI succeeded, for a **push** (never a PR) to `main`;
    - the commit CI tested is **still `main`'s tip**. If another PR merged in the
      meantime, this run skips and the newer commit's own CI run deploys it.
@@ -17,9 +17,10 @@ keep the site and the `@kp-pto.org` email working.
    A re-run keeps the commit its run started with, so `deploy`'s first step checks
    `main`'s tip again at run time and fails ("main is now …") if `main` has moved on.
    Re-running an old CI or Deploy run therefore can't roll the site back.
-4. `deploy` stages exactly the public files into `_site/` (`scripts/stage-site.mjs`),
+4. `build` stages exactly the public files into `_site/` (`scripts/stage-site.mjs`),
    writes `_site/version.json` (`{"commit": "<sha>", "built_at": "<time>"}`), and
-   publishes it to GitHub Pages.
+   uploads it as the run's `github-pages` artifact. `deploy` then publishes that
+   artifact to GitHub Pages.
 5. `smoke (live site)` polls `${SITE_URL}version.json` (the plain URL visitors get)
    every 10 seconds until it reports the commit just deployed, for up to 10 minutes,
    because the Pages CDN can lag. Then it runs the phone browser tests against the live
@@ -68,13 +69,22 @@ button, by design.
 
 If several PRs need undoing, revert them newest first, or revert them together in one PR.
 
+## When the deploy job is red
+
+If `deploy` failed (for example "No artifacts named github-pages were found", a known
+GitHub glitch, or a Pages outage), open that Deploy run and use **Re-run failed jobs**.
+That re-runs `deploy` alone with the artifact `build` already uploaded. Don't use
+**Re-run all jobs** on it: `build` would upload a second `github-pages` artifact, and
+`deploy` then fails with "Multiple artifacts named github-pages". If `build` itself
+failed, **Re-run failed jobs** is fine too, since no artifact was uploaded.
+
 ## Redeploying without a new commit
 
 To publish `main`'s tip again (for example after a GitHub Pages outage, or after a
-settings change), open **Actions → Deploy**, pick the **latest** run, and choose
-**Re-run all jobs**. Only the run for `main`'s tip deploys; on an older run, `deploy`
-fails at its first step instead of publishing an old commit. There's no manual "Run
-workflow" button.
+settings change), open **Actions → CI**, pick the latest run for a push to `main`, and
+choose **Re-run all jobs**. When it passes, a fresh Deploy run starts about a minute
+later. Only the run for `main`'s tip deploys; on an older commit, `deploy` fails at its
+first step instead of publishing an old commit. There's no manual "Run workflow" button.
 
 ## Content updates
 
