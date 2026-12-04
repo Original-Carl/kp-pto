@@ -315,15 +315,21 @@ test("Donate is one click to the Zeffy donation form, from Home and Support", as
   }
 });
 
-// GivingTuesday 2026 banner: remove this test with the banner (after EOD 2026-12-02).
-test("Home's GivingTuesday banner links to the general Zeffy donation form, on screen at load", async ({ page }) => {
+// Holiday Vendor Fair flyer: remove this test with the banner (after Sat 2026-12-12).
+test("Home's Holiday Vendor Fair flyer loads at the top and links to the large copy", async ({ page, request }) => {
   await page.goto("./");
-  const give = page.locator('.campaign-banner a[data-zeffy-form="giving-tuesday"]');
-  await expect(give).toHaveCount(1);
-  await expect(give).toHaveText("I want to give!");
-  await expect(give).toHaveAttribute("href", "https://www.zeffy.com/en-US/donation-form/kp-pto-202020-campaign");
-  await expect(give).toBeInViewport();
-  await expect(page.locator(".campaign-banner blockquote")).toContainText("Radical Generosity");
+  const banner = page.locator("main > .campaign-banner");
+  await expect(banner).toHaveCount(1);
+  expect(await page.evaluate(() => document.querySelector("main").firstElementChild.className)).toBe("campaign-banner");
+  const img = banner.locator("img.flyer-img");
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+  await expect(img).toHaveAttribute("alt", /Holiday Vendor Fair.*December 12.*425 Oakwood Ave/);
+  const link = banner.locator("a.flyer-link");
+  await expect(link).toHaveAttribute("href", "/assets/holiday-vendor-fair-2026-large.webp");
+  const res = await request.get("assets/holiday-vendor-fair-2026-large.webp");
+  expect(res.ok()).toBe(true);
+  expect(res.headers()["content-type"]).toContain("image/webp");
 });
 
 test("Home shows the PTO logo", async ({ page }) => {

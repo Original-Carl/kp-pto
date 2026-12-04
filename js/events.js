@@ -71,6 +71,13 @@ window.PTO_EVENTS = [
   // December 2026
   { date: "2026-12-05", title: "Northern Regional Middle School Festivals Auditions" },
   { date: "2026-12-10", title: "7th & 8th Grade Winter Concerts" },
+  {
+    // From the COIA PTO's "Holiday Vendor Fair 26" flyer (Carl, 2026-12-04). Not a KP PTO event; Carl asked
+    // for it on the calendar too. The flyer has no link or QR code.
+    date: "2026-12-12", title: "2nd Annual Holiday Vendor Fair", time: "10 AM–3 PM",
+    location: "Charter Oak School Gym, 425 Oakwood Ave, West Hartford",
+    details: "Festive food, handmade gifts, and gift wrapping available. Over 40 vendors, free entry. Sponsored by the Charter Oak International Academy (COIA) PTO.",
+  },
   { date: "2026-12-14", end: "2026-12-23", title: "10 Days ’Til Winter Break Celebrations" },
   { date: "2026-12-24", end: "2026-12-31", title: "Winter Recess" },
 
