@@ -258,6 +258,15 @@ address { font-style: normal; }
 }
 .hero-logo img { display: block; width: 100%; height: auto; }
 
+/* Time-limited flyer banner at the top of Home (Holiday Vendor Fair, through 2026-12-12). Remove with the banner. */
+.campaign-banner {
+  padding: 20px 0;
+  background: var(--color-bg-alt);
+  border-bottom: 1px solid var(--color-border);
+}
+.flyer-link { display: block; max-width: 360px; margin: 0 auto; }
+.flyer-img { display: block; width: 100%; height: auto; border-radius: 4px; }
+
 .section { padding: 48px 0; }
 .section-alt { background: var(--color-bg-alt); }
 .section-intro { color: var(--color-muted); }
