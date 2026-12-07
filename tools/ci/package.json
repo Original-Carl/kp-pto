@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@playwright/test": "1.65.1",
-    "html-validate": "11.22.1",
+    "html-validate": "11.24.0",
     "lighthouse": "13.6.0"
   },
   "allowScripts": {}
