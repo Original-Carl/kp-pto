@@ -170,7 +170,9 @@ jobs:
             --exclude 'zeffy\.com' \
             --format markdown --output lychee.md \
             $urls || status=$?
-          if [ -f lychee.md ]; then cat lychee.md >> "$GITHUB_STEP_SUMMARY"; fi
+          # Print the report to the log too: the API and `gh run view --log` don't
+          # return step summaries, so a failure there would show no URL.
+          if [ -f lychee.md ]; then cat lychee.md; cat lychee.md >> "$GITHUB_STEP_SUMMARY"; fi
           exit "$status"
 
   domain:
