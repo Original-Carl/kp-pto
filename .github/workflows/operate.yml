@@ -6,8 +6,9 @@ name: Operate
 #               suite from the commit that's actually live (version.json)
 #   lighthouse  every page in sitemap.xml, mobile + simulated slow 4G,
 #               3 runs each; budgets in scripts/check-lighthouse.mjs
-#   links       lychee over every live page (Zeffy excluded: it answers 403
-#               to automated requests; check Zeffy links by hand)
+#   links       lychee over every live page (Zeffy and the school site, whps.org,
+#               excluded: both answer 403 to automated requests; check
+#               those links by hand)
 #   domain      DNS, redirects, TLS expiry (scripts/check-domain.mjs)
 #   osv         re-scans tools/ci's lockfile for newly published advisories
 # If any check fails, `report` opens one "Operate check failed" issue, or
@@ -158,7 +159,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Checks every link on each live page: internal ones and the school site.
+      # Checks every link on each live page. Zeffy and whps.org are excluded: both
+      # answer 403 to automated requests (whps.org since 2026-12-07, issue #30).
       - name: lychee
         env:
           LYCHEE_IMAGE: lycheeverse/lychee@sha256:e2d19e57cf6ab037026f20b8e449a1f30d9d7f81eef4194763aab2eab20bd28d # 0.24.2
@@ -168,6 +170,7 @@ jobs:
           docker run --rm -v "$GITHUB_WORKSPACE:/input" -w /input "$LYCHEE_IMAGE" \
             --no-progress --max-retries 3 --retry-wait-time 5 --timeout 20 \
             --exclude 'zeffy\.com' \
+            --exclude 'whps\.org' \
             --format markdown --output lychee.md \
             $urls || status=$?
           # Print the report to the log too: the API and `gh run view --log` don't
