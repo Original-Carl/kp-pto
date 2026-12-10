@@ -8,9 +8,9 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@playwright/test": "1.65.1",
-    "html-validate": "11.22.1",
-    "lighthouse": "13.6.0"
+    "@playwright/test": "1.65.2",
+    "html-validate": "11.25.0",
+    "lighthouse": "13.7.0"
   },
   "allowScripts": {}
 }
