@@ -294,6 +294,18 @@ test("robots.txt and sitemap.xml are served", async ({ request }, testInfo) => {
   expect(await sitemap.text()).toContain("<loc>https://kp-pto.org/about.html</loc>");
 });
 
+// Also guards the deploy: upload-pages-artifact drops dot-folders unless
+// deploy.yml sets include-hidden-files, so smoke fails if this goes missing.
+test("security.txt is served from .well-known", async ({ request }, testInfo) => {
+  test.skip(testInfo.project.name !== "mobile", "one check is enough");
+  const res = await request.get(".well-known/security.txt");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^text\/plain/);
+  const text = await res.text();
+  expect(text).toContain("Contact: mailto:info@kp-pto.org");
+  expect(text).toMatch(/^Expires: /m);
+});
+
 test("version.json says which commit is live", async ({ request }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "one check is enough");
   const res = await request.get("version.json");

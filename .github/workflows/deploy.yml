@@ -71,6 +71,9 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
+          # For .well-known/security.txt. Safe: _site/ holds only what
+          # stage-site.mjs copies in (its PUBLIC list), never .git or .env.
+          include-hidden-files: true
 
   deploy:
     name: deploy

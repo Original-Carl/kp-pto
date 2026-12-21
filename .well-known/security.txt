@@ -1,0 +1,8 @@
+# Security contact for kp-pto.org (RFC 9116). Refresh Expires every year:
+# Operate's domain check fails 30 days before it passes.
+Contact: https://github.com/Original-Carl/kp-pto/security/advisories/new
+Contact: mailto:info@kp-pto.org
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://kp-pto.org/.well-known/security.txt
+Policy: https://github.com/Original-Carl/kp-pto/blob/main/SECURITY.md
