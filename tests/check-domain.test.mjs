@@ -1,7 +1,8 @@
 // Run with: node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BASELINE, compareDns, checkRedirect, checkCert, formatCaa } from "../scripts/check-domain.mjs";
+import { readFileSync } from "node:fs";
+import { BASELINE, compareDns, checkRedirect, checkCert, formatCaa, checkSecurityTxt } from "../scripts/check-domain.mjs";
 
 // The live DNS when the baseline was re-checked on 2026-10-28 (DMARC's rua added
 // 2026-12-21; CAA added 2026-12-21), in the shuffled order resolvers return it.
@@ -72,4 +73,28 @@ test("checkCert: needs a trusted certificate with more than 14 days left", () =>
   assert.match(checkCert({ authorized: true, validTo: "Nov  5 00:00:00 2026 GMT" }, now)[0], /8 days left/);
   assert.match(checkCert({ authorized: false, authorizationError: "CERT_HAS_EXPIRED", validTo: "Jan 13 18:39:28 2027 GMT" }, now)[0], /CERT_HAS_EXPIRED/);
   assert.equal(checkCert({ authorized: true, validTo: "garbage" }, now).length, 1, "an unparseable date fails");
+});
+
+test("checkSecurityTxt: needs a Contact and an Expires more than 30 days away", () => {
+  const now = new Date("2027-01-01T00:00:00Z");
+  const ok = "Contact: mailto:info@kp-pto.org\nExpires: 2027-12-21T00:00:00.000Z\n";
+  assert.deepEqual(checkSecurityTxt(ok, now), []);
+  assert.deepEqual(checkSecurityTxt("contact: mailto:a@b.c\r\nexpires: 2027-12-21T00:00:00Z", now), [], "names are case-insensitive; CRLF is fine");
+  assert.match(checkSecurityTxt("Expires: 2027-12-21T00:00:00Z", now)[0], /no Contact/);
+  assert.match(checkSecurityTxt("# Contact: mailto:a@b.c\nExpires: 2027-12-21T00:00:00Z", now)[0], /no Contact/, "a comment isn't a Contact");
+  assert.match(checkSecurityTxt("Contact: mailto:a@b.c", now)[0], /exactly one Expires \(found 0\)/);
+  assert.match(checkSecurityTxt(`${ok}Expires: 2028-01-01T00:00:00Z`, now)[0], /found 2/);
+  assert.match(checkSecurityTxt("Contact: mailto:a@b.c\nExpires: soon", now)[0], /isn't a date/);
+  assert.match(checkSecurityTxt(ok, new Date("2027-11-25T00:00:00Z"))[0], /26 days left/);
+  assert.match(checkSecurityTxt(ok, new Date("2028-01-01T00:00:00Z"))[0], /-11 days left/, "an expired file fails");
+});
+
+test("the repo's .well-known/security.txt is well formed and lists both contacts", () => {
+  const text = readFileSync(new URL("../.well-known/security.txt", import.meta.url), "utf8");
+  const expires = new Date(/^Expires: (.+)$/m.exec(text)[1]);
+  // Checked 60 days before its own Expires, so this test doesn't depend on today's date.
+  assert.deepEqual(checkSecurityTxt(text, new Date(expires - 60 * 86_400_000)), []);
+  assert.match(text, /^Contact: https:\/\/github\.com\/Original-Carl\/kp-pto\/security\/advisories\/new$/m);
+  assert.match(text, /^Contact: mailto:info@kp-pto\.org$/m);
+  assert.match(text, /^Canonical: https:\/\/kp-pto\.org\/\.well-known\/security\.txt$/m);
 });

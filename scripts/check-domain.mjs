@@ -7,6 +7,8 @@
 //   2. http://, http://www., and https://www. all redirect to https://kp-pto.org/.
 //   3. The TLS certificate is valid and has more than MIN_CERT_DAYS left
 //      (GitHub Pages renews it automatically; this catches renewal failing).
+//   4. /.well-known/security.txt is served, has a Contact, and its Expires
+//      is more than MIN_SECURITY_TXT_DAYS away (refresh it yearly in a PR).
 // DNS is asked of public resolvers, not the runner's, so a stale local cache
 // can't hide a change. The baseline was recorded 2026-10-20 and re-checked
 // 2026-10-28 (DMARC added that day; its rua report address added 2026-12-21);
@@ -19,6 +21,7 @@ import { fileURLToPath } from "node:url";
 
 export const DOMAIN = "kp-pto.org";
 export const MIN_CERT_DAYS = 14;
+export const MIN_SECURITY_TXT_DAYS = 30;
 
 export const BASELINE = {
   A: ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"],
@@ -92,6 +95,30 @@ export function formatCaa(record) {
   return `${record.critical} ${tag} "${value}"`;
 }
 
+// security.txt (RFC 9116): at least one Contact, and one Expires that's a
+// valid date more than minDays away. Field names are case-insensitive.
+export function checkSecurityTxt(text, now = new Date(), minDays = MIN_SECURITY_TXT_DAYS) {
+  const fields = String(text).split(/\r?\n/)
+    .filter((line) => !line.startsWith("#"))
+    .map((line) => /^([A-Za-z-]+):\s*(.*?)\s*$/.exec(line))
+    .filter(Boolean)
+    .map(([, name, value]) => [name.toLowerCase(), value]);
+  const errors = [];
+  if (!fields.some(([name, value]) => name === "contact" && value)) errors.push("security.txt has no Contact");
+  const expires = fields.filter(([name]) => name === "expires");
+  if (expires.length !== 1) {
+    errors.push(`security.txt needs exactly one Expires (found ${expires.length})`);
+    return errors;
+  }
+  const date = new Date(expires[0][1]);
+  if (Number.isNaN(date.getTime())) return [...errors, `security.txt Expires "${expires[0][1]}" isn't a date`];
+  const daysLeft = Math.floor((date - now) / 86_400_000);
+  if (daysLeft <= minDays) {
+    errors.push(`security.txt expires ${expires[0][1]} (${daysLeft} days left); refresh Expires in .well-known/security.txt`);
+  }
+  return errors;
+}
+
 // ---------- CLI ----------
 
 async function lookupDns() {
@@ -111,6 +138,13 @@ async function lookupDns() {
     challengeTxt: await txt(`_github-pages-challenge-Original-Carl.${DOMAIN}`),
     CAA: (await ask(() => resolver.resolveCaa(DOMAIN))).map(formatCaa),
   };
+}
+
+async function lookupSecurityTxt() {
+  const url = `https://${DOMAIN}/.well-known/security.txt`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (res.status !== 200) return [`${url} answered ${res.status}; expected 200`];
+  return checkSecurityTxt(await res.text());
 }
 
 async function lookupRedirect(from) {
@@ -147,11 +181,12 @@ async function main() {
   }
   let cert;
   await step("TLS", async () => checkCert(cert = await lookupCert()));
+  await step("security.txt", lookupSecurityTxt);
   if (errors.length) {
     process.stderr.write(`Domain check failed (${errors.length}):\n${errors.map((e) => `  - ${e}`).join("\n")}\n`);
     process.exit(1);
   }
-  process.stdout.write(`Domain check passed: DNS matches the baseline, redirects go to https://${DOMAIN}/, TLS certificate valid until ${cert.validTo}.\n`);
+  process.stdout.write(`Domain check passed: DNS matches the baseline, redirects go to https://${DOMAIN}/, TLS certificate valid until ${cert.validTo}, security.txt current.\n`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

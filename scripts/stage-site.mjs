@@ -10,10 +10,12 @@ import { fileURLToPath } from "node:url";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 
-// Every top-level page, plus robots.txt / sitemap.xml once they exist, plus asset folders.
+// Every top-level page, plus robots.txt / sitemap.xml once they exist, plus asset folders,
+// plus .well-known/ (security.txt). deploy.yml uploads with include-hidden-files, or
+// upload-pages-artifact would silently drop .well-known/.
 export const PUBLIC = [
   ...readdirSync(root).filter((f) => f.endsWith(".html") || f === "robots.txt" || f === "sitemap.xml").sort(),
-  "css", "js", "fonts", "assets",
+  "css", "js", "fonts", "assets", ".well-known",
 ];
 
 // The version.json body. SITE_COMMIT wins (the deploy sets it to the commit it
