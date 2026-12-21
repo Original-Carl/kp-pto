@@ -144,6 +144,10 @@ These records serve the site:
   The `rua` sends daily aggregate reports to the dmarc@ Workspace group, which must keep
   allowing posts from anyone on the web. Without them, `@kp-pto.org` mail stops arriving or lands in spam,
   and anyone can send mail that passes as the PTO's.
+- **CAA** at `@`: `0 issue "letsencrypt.org"` (added 2026-12-21). Only Let's Encrypt, which
+  issues GitHub Pages' certificate, may issue one for kp-pto.org. Don't add another CA
+  without updating `BASELINE.CAA`; never remove `letsencrypt.org`, or GitHub can't renew
+  the certificate.
 - **`_github-pages-challenge-Original-Carl`** TXT: proves to GitHub that the
   Original-Carl account owns kp-pto.org, so no one else can point it at their own Pages
   site.

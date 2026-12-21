@@ -2,7 +2,8 @@
 //   1. DNS matches BASELINE: apex A/AAAA are GitHub Pages; www is a CNAME to
 //      GitHub; MX, SPF, and DKIM are Google Workspace's (so PTO email isn't
 //      broken); DMARC is the published policy; the GitHub Pages
-//      domain-verification TXT record is still there.
+//      domain-verification TXT record is still there; CAA lets only Let's
+//      Encrypt (GitHub Pages' certificate authority) issue for the domain.
 //   2. http://, http://www., and https://www. all redirect to https://kp-pto.org/.
 //   3. The TLS certificate is valid and has more than MIN_CERT_DAYS left
 //      (GitHub Pages renews it automatically; this catches renewal failing).
@@ -32,16 +33,22 @@ export const BASELINE = {
   // p=none running clean; change this in the same PR as the DNS change.
   DMARC: "v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org",
   pagesChallenge: "2e31216c0053eaec4710667307bb7d",
+  // Added 2026-12-21. Only Let's Encrypt may issue certificates for kp-pto.org
+  // (and, with no issuewild record, for *.kp-pto.org too). GitHub Pages gets
+  // its certificate from Let's Encrypt, and GitHub's docs require this value
+  // whenever a CAA record exists. Removing it fails this check, not the site.
+  CAA: ['0 issue "letsencrypt.org"'],
 };
 
 const sameSet = (a, b) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
 const show = (list) => (list.length ? list.join(", ") : "(none)");
 
-// observed: { A, AAAA, wwwCname, MX, apexTxt, dkimTxt, dmarcTxt, challengeTxt }, each a
-// list of strings (TXT records already joined from their chunks).
+// observed: { A, AAAA, wwwCname, MX, apexTxt, dkimTxt, dmarcTxt, challengeTxt, CAA }, each a
+// list of strings (TXT records already joined from their chunks; CAA records as
+// `<flags> <tag> "<value>"`).
 export function compareDns(observed, baseline = BASELINE) {
   const errors = [];
-  for (const type of ["A", "AAAA", "MX"]) {
+  for (const type of ["A", "AAAA", "MX", "CAA"]) {
     if (!sameSet(observed[type], baseline[type])) {
       errors.push(`${type} for ${DOMAIN} is ${show(observed[type])}; expected ${baseline[type].join(", ")}`);
     }
@@ -77,6 +84,14 @@ export function checkCert({ authorized, authorizationError, validTo }, now = new
   return [];
 }
 
+// Node returns a CAA record as { critical, <tag>: value }, plus type: "CAA" in
+// Node 24, e.g. { critical: 0, type: "CAA", issue: "letsencrypt.org" } →
+// '0 issue "letsencrypt.org"'.
+export function formatCaa(record) {
+  const [tag, value] = Object.entries(record).find(([key]) => key !== "critical" && key !== "type") ?? ["?", ""];
+  return `${record.critical} ${tag} "${value}"`;
+}
+
 // ---------- CLI ----------
 
 async function lookupDns() {
@@ -94,6 +109,7 @@ async function lookupDns() {
     dkimTxt: await txt(`google._domainkey.${DOMAIN}`),
     dmarcTxt: await txt(`_dmarc.${DOMAIN}`),
     challengeTxt: await txt(`_github-pages-challenge-Original-Carl.${DOMAIN}`),
+    CAA: (await ask(() => resolver.resolveCaa(DOMAIN))).map(formatCaa),
   };
 }
 

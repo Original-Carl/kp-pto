@@ -1,10 +1,10 @@
 // Run with: node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BASELINE, compareDns, checkRedirect, checkCert } from "../scripts/check-domain.mjs";
+import { BASELINE, compareDns, checkRedirect, checkCert, formatCaa } from "../scripts/check-domain.mjs";
 
 // The live DNS when the baseline was re-checked on 2026-10-28 (DMARC's rua added
-// 2026-12-21), in the shuffled order resolvers return it.
+// 2026-12-21; CAA added 2026-12-21), in the shuffled order resolvers return it.
 const LIVE = {
   A: ["185.199.110.153", "185.199.111.153", "185.199.108.153", "185.199.109.153"],
   AAAA: ["2606:50c0:8001::153", "2606:50c0:8000::153", "2606:50c0:8003::153", "2606:50c0:8002::153"],
@@ -14,6 +14,7 @@ const LIVE = {
   dkimTxt: ["v=DKIM1; k=rsa; p=MIIBIjANBgkq"],
   dmarcTxt: ["v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org"],
   challengeTxt: [BASELINE.pagesChallenge],
+  CAA: ['0 issue "letsencrypt.org"'],
 };
 const live = (changes) => ({ ...LIVE, ...changes });
 
@@ -42,6 +43,19 @@ test("compareDns: email records — MX, SPF, DKIM, DMARC — must stay as set", 
 test("compareDns: www CNAME and the Pages verification record", () => {
   assert.match(compareDns(live({ wwwCname: ["ext-cust.squarespace.com"] }))[0], /^www/);
   assert.match(compareDns(live({ challengeTxt: [] }))[0], /verification/);
+});
+
+test("compareDns: CAA must allow only Let's Encrypt", () => {
+  assert.match(compareDns(live({ CAA: [] }))[0], /^CAA .* \(none\)/, "a removed CAA record fails");
+  assert.match(compareDns(live({ CAA: ['0 issue "sectigo.com"'] }))[0], /^CAA/);
+  assert.match(compareDns(live({ CAA: [...LIVE.CAA, '0 issue "pki.goog"'] }))[0], /^CAA/, "an extra CA fails");
+});
+
+test("formatCaa: Node's CAA objects become '<flags> <tag> \"<value>\"'", () => {
+  assert.equal(formatCaa({ critical: 0, issue: "letsencrypt.org" }), '0 issue "letsencrypt.org"');
+  assert.equal(formatCaa({ critical: 0, type: "CAA", issue: "letsencrypt.org" }), '0 issue "letsencrypt.org"', "Node 24 adds type");
+  assert.equal(formatCaa({ critical: 128, issuewild: ";" }), '128 issuewild ";"');
+  assert.equal(formatCaa({ critical: 0, iodef: "mailto:x@example.com" }), '0 iodef "mailto:x@example.com"');
 });
 
 test("checkRedirect: a 301 or 308 to the apex passes; anything else fails", () => {
