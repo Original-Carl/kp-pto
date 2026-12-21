@@ -3,8 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BASELINE, compareDns, checkRedirect, checkCert } from "../scripts/check-domain.mjs";
 
-// The live DNS when the baseline was re-checked on 2026-10-28, in the shuffled
-// order resolvers return it.
+// The live DNS when the baseline was re-checked on 2026-10-28 (DMARC's rua added
+// 2026-12-21), in the shuffled order resolvers return it.
 const LIVE = {
   A: ["185.199.110.153", "185.199.111.153", "185.199.108.153", "185.199.109.153"],
   AAAA: ["2606:50c0:8001::153", "2606:50c0:8000::153", "2606:50c0:8003::153", "2606:50c0:8002::153"],
@@ -12,7 +12,7 @@ const LIVE = {
   MX: ["1 smtp.google.com"],
   apexTxt: ["v=spf1 include:_spf.google.com ~all", "google-site-verification=abc"],
   dkimTxt: ["v=DKIM1; k=rsa; p=MIIBIjANBgkq"],
-  dmarcTxt: ["v=DMARC1; p=none"],
+  dmarcTxt: ["v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org"],
   challengeTxt: [BASELINE.pagesChallenge],
 };
 const live = (changes) => ({ ...LIVE, ...changes });
@@ -35,7 +35,8 @@ test("compareDns: email records — MX, SPF, DKIM, DMARC — must stay as set", 
   assert.match(compareDns(live({ dkimTxt: [] }))[0], /DKIM/);
   assert.match(compareDns(live({ dmarcTxt: [] }))[0], /^DMARC .* \(none\)/);
   assert.match(compareDns(live({ dmarcTxt: ["v=DMARC1; p=reject"] }))[0], /^DMARC/, "a policy change needs a baseline change");
-  assert.match(compareDns(live({ dmarcTxt: ["v=DMARC1; p=none", "v=DMARC1; p=none"] }))[0], /^DMARC/, "two DMARC records is a failure");
+  assert.match(compareDns(live({ dmarcTxt: [...LIVE.dmarcTxt, ...LIVE.dmarcTxt] }))[0], /^DMARC/, "two DMARC records is a failure");
+  assert.match(compareDns(live({ dmarcTxt: ["v=DMARC1; p=none"] }))[0], /^DMARC/, "losing the rua report address is a failure");
 });
 
 test("compareDns: www CNAME and the Pages verification record", () => {

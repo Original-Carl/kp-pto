@@ -139,8 +139,10 @@ These records serve the site:
 
 - **Google Workspace email:** the MX record (`smtp.google.com`), the SPF TXT record
   (`v=spf1 include:_spf.google.com ~all`), the DKIM TXT record at
-  `google._domainkey`, and the DMARC TXT record at `_dmarc` (`v=DMARC1; p=none`,
-  added 2026-10-28). Without them, `@kp-pto.org` mail stops arriving or lands in spam,
+  `google._domainkey`, and the DMARC TXT record at `_dmarc`
+  (`v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org`, added 2026-10-28; `rua` added 2026-12-21).
+  The `rua` sends daily aggregate reports to the dmarc@ Workspace group, which must keep
+  allowing posts from anyone on the web. Without them, `@kp-pto.org` mail stops arriving or lands in spam,
   and anyone can send mail that passes as the PTO's.
 - **`_github-pages-challenge-Original-Carl`** TXT: proves to GitHub that the
   Original-Carl account owns kp-pto.org, so no one else can point it at their own Pages
