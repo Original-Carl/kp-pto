@@ -41,12 +41,15 @@ export const BASELINE = {
   // its certificate from Let's Encrypt, and GitHub's docs require this value
   // whenever a CAA record exists. Removing it fails this check, not the site.
   CAA: ['0 issue "letsencrypt.org"'],
+  // At _smtp._tls (added 2026-12-21): TLS-RPT, daily reports from senders whose
+  // encrypted delivery to @kp-pto.org failed. Same dmarc@ group as DMARC.
+  tlsRpt: "v=TLSRPTv1; rua=mailto:dmarc@kp-pto.org",
 };
 
 const sameSet = (a, b) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
 const show = (list) => (list.length ? list.join(", ") : "(none)");
 
-// observed: { A, AAAA, wwwCname, MX, apexTxt, dkimTxt, dmarcTxt, challengeTxt, CAA }, each a
+// observed: { A, AAAA, wwwCname, MX, apexTxt, dkimTxt, dmarcTxt, challengeTxt, CAA, tlsRptTxt }, each a
 // list of strings (TXT records already joined from their chunks; CAA records as
 // `<flags> <tag> "<value>"`).
 export function compareDns(observed, baseline = BASELINE) {
@@ -66,6 +69,8 @@ export function compareDns(observed, baseline = BASELINE) {
   }
   const dmarc = observed.dmarcTxt.filter((t) => t.startsWith("v=DMARC1"));
   if (!sameSet(dmarc, [baseline.DMARC])) errors.push(`DMARC at _dmarc.${DOMAIN} is ${show(dmarc)}; expected "${baseline.DMARC}"`);
+  const tlsRpt = observed.tlsRptTxt.filter((t) => t.startsWith("v=TLSRPTv1"));
+  if (!sameSet(tlsRpt, [baseline.tlsRpt])) errors.push(`TLS-RPT at _smtp._tls.${DOMAIN} is ${show(tlsRpt)}; expected "${baseline.tlsRpt}"`);
   if (!observed.challengeTxt.includes(baseline.pagesChallenge)) {
     errors.push(`GitHub Pages verification TXT record (_github-pages-challenge-Original-Carl.${DOMAIN}) is ${show(observed.challengeTxt)}; expected ${baseline.pagesChallenge}`);
   }
@@ -137,6 +142,7 @@ async function lookupDns() {
     dmarcTxt: await txt(`_dmarc.${DOMAIN}`),
     challengeTxt: await txt(`_github-pages-challenge-Original-Carl.${DOMAIN}`),
     CAA: (await ask(() => resolver.resolveCaa(DOMAIN))).map(formatCaa),
+    tlsRptTxt: await txt(`_smtp._tls.${DOMAIN}`),
   };
 }
 
