@@ -8,7 +8,8 @@
 //      (GitHub Pages renews it automatically; this catches renewal failing).
 // DNS is asked of public resolvers, not the runner's, so a stale local cache
 // can't hide a change. The baseline was recorded 2026-10-20 and re-checked
-// 2026-10-28 (DMARC added that day); if Carl changes DNS on purpose, update
+// 2026-10-28 (DMARC added that day; its rua report address added 2026-12-21);
+// if Carl changes DNS on purpose, update
 // BASELINE in the same PR. See docs/RUNBOOK.md → Monitoring.
 // Run: node scripts/check-domain.mjs
 import { Resolver } from "node:dns/promises";
@@ -26,9 +27,10 @@ export const BASELINE = {
   SPF: "v=spf1 include:_spf.google.com ~all",
   // Only checks that a DKIM key is published; Google can rotate the key itself.
   dkimPrefix: "v=DKIM1;",
-  // At _dmarc. Moving to p=quarantine is planned once p=none has run clean
-  // for a month; change this in the same PR as the DNS change.
-  DMARC: "v=DMARC1; p=none",
+  // At _dmarc. Aggregate reports go to the dmarc@ Workspace group (rua, added
+  // 2026-12-21). Moving to p=quarantine is planned once those reports show
+  // p=none running clean; change this in the same PR as the DNS change.
+  DMARC: "v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org",
   pagesChallenge: "2e31216c0053eaec4710667307bb7d",
 };
 
