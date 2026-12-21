@@ -16,6 +16,7 @@ const LIVE = {
   dmarcTxt: ["v=DMARC1; p=none; rua=mailto:dmarc@kp-pto.org"],
   challengeTxt: [BASELINE.pagesChallenge],
   CAA: ['0 issue "letsencrypt.org"'],
+  tlsRptTxt: ["v=TLSRPTv1; rua=mailto:dmarc@kp-pto.org"],
 };
 const live = (changes) => ({ ...LIVE, ...changes });
 
@@ -50,6 +51,12 @@ test("compareDns: CAA must allow only Let's Encrypt", () => {
   assert.match(compareDns(live({ CAA: [] }))[0], /^CAA .* \(none\)/, "a removed CAA record fails");
   assert.match(compareDns(live({ CAA: ['0 issue "sectigo.com"'] }))[0], /^CAA/);
   assert.match(compareDns(live({ CAA: [...LIVE.CAA, '0 issue "pki.goog"'] }))[0], /^CAA/, "an extra CA fails");
+});
+
+test("compareDns: the TLS-RPT record must stay as set", () => {
+  assert.match(compareDns(live({ tlsRptTxt: [] }))[0], /^TLS-RPT .* \(none\)/);
+  assert.match(compareDns(live({ tlsRptTxt: ["v=TLSRPTv1; rua=mailto:someone@example.com"] }))[0], /^TLS-RPT/);
+  assert.match(compareDns(live({ tlsRptTxt: [...LIVE.tlsRptTxt, ...LIVE.tlsRptTxt] }))[0], /^TLS-RPT/, "two TLS-RPT records is a failure");
 });
 
 test("formatCaa: Node's CAA objects become '<flags> <tag> \"<value>\"'", () => {
